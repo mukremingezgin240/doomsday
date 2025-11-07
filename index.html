@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kıyamet Laneti - Open World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000;
+            overflow: hidden;
+            cursor: none;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #titleScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #titleScreen h1 {
+            font-size: clamp(2rem, 8vw, 4rem);
+            color: #ff6b6b;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.8);
+            margin-bottom: 1rem;
+            text-align: center;
+            padding: 0 1rem;
+        }
+
+        #titleScreen p {
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            text-align: center;
+            max-width: 90%;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            color: #ddd;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: clamp(1rem, 4vw, 1.3rem);
+            background: linear-gradient(135deg, #ff6b6b, #c92a2a);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            pointer-events: none;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 107, 107, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .bar-container {
+            width: 150px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .hp-bar { background: linear-gradient(90deg, #ff6b6b, #ff5252); }
+        .stamina-bar { background: linear-gradient(90deg, #51cf66, #37b24d); }
+
+        .bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 180px;
+            height: 180px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid rgba(255, 107, 107, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
+        }
+
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        #crosshair::before {
+            width: 2px;
+            height: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #crosshair::after {
+            width: 20px;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        #notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 2px solid #ff6b6b;
+            color: #fff;
+            font-size: 18px;
+            display: none;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 107, 107, 0.5);
+            font-size: 12px;
+            color: #fff;
+            line-height: 1.8;
+        }
+
+        .control-line {
+            margin-bottom: 5px;
+        }
+
+        #mouseCursor {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1000;
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.8);
+        }
+
+        .locked-notice {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #ff6b6b;
+            color: #fff;
+            font-size: 16px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="titleScreen">
+            <h1>🌍 KIYAMET LANETİ 🌍</h1>
+            <p>Açık dünya GTA tarzı macera! Mouse ile etrafa bak, koş, keşfet ve laneti çöz!</p>
+            <p style="font-size: 0.9rem; color: #aaa;">
+                🎮 WASD: Hareket | Shift: Koş | Mouse: Çevir | E: Etkileşim
+            </p>
+            <button class="btn" onclick="startGame()">Oyuna Başla</button>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="mouseCursor"></div>
+        
+        <div class="locked-notice" id="lockedNotice">
+            Fare imlecini kilitlemek için tıklayın<br>
+            <small>ESC ile kilidi açabilirsiniz</small>
+        </div>
+
+        <div id="hud" style="display: none;">
+            <div class="hud-top">
+                <div class="stat-box">
+                    <div class="stat-item">
+                        <span>❤️ Can:</span>
+                        <div class="bar-container">
+                            <div class="bar-fill hp-bar" id="hpBar" style="width: 100%;">
+                                <div class="bar-text" id="hpText">100/100</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <span>⚡ Dayanıklılık:</span>
+                        <div class="bar-container">
+                            <div class="bar-fill stamina-bar" id="staminaBar" style="width: 100%;">
+                                <div class="bar-text" id="staminaText">100/100</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-box">
+                    <div class="stat-item">⭐ Seviye: <span id="level">1</span></div>
+                    <div class="stat-item">💰 Para: $<span id="money">0</span></div>
+                    <div class="stat-item">🔍 İpucu: <span id="clues">0/5</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="crosshair"></div>
+
+        <canvas id="minimap"></canvas>
+
+        <div id="controls" style="display: none;">
+            <div class="control-line"><strong>🎮 Kontroller:</strong></div>
+            <div class="control-line">W A S D - Hareket</div>
+            <div class="control-line">Shift - Koş</div>
+            <div class="control-line">Mouse - Etrafa Bak (360°)</div>
+            <div class="control-line">E - Etkileşim</div>
+            <div class="control-line">ESC - Menü</div>
+        </div>
+
+        <div id="notification"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimap = document.getElementById('minimap');
+        const minimapCtx = minimap.getContext('2d');
+
+        let isPointerLocked = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const player = {
+            x: 0,
+            y: 0,
+            angle: 0,
+            speed: 0,
+            maxSpeed: 3,
+            runSpeed: 6,
+            hp: 100,
+            maxHp: 100,
+            stamina: 100,
+            maxStamina: 100,
+            level: 1,
+            money: 0,
+            clues: 0,
+            isRunning: false
+        };
+
+        const keys = {};
+        const buildings = [];
+        const npcs = [];
+        const items = [];
+        let mouseX = 0;
+        let mouseY = 0;
+
+        function generateWorld() {
+            // Binalar
+            for (let i = 0; i < 30; i++) {
+                buildings.push({
+                    x: (Math.random() - 0.5) * 2000,
+                    y: (Math.random() - 0.5) * 2000,
+                    width: 80 + Math.random() * 120,
+                    height: 80 + Math.random() * 120,
+                    color: `hsl(${Math.random() * 60 + 200}, 30%, ${30 + Math.random() * 20}%)`
+                });
+            }
+
+            // NPC'ler
+            const npcTypes = [
+                { emoji: '🧙', name: 'Kâhin', dialog: 'Laneti çözmek için 5 ipucu bulmalısın!' },
+                { emoji: '👨‍🌾', name: 'Köylü', dialog: 'Buralar artık güvenli değil...' },
+                { emoji: '👮', name: 'Muhafız', dialog: 'Dikkatli ol, lanetli yaratıklar var!' },
+                { emoji: '🧓', name: 'Yaşlı Adam', dialog: 'Ormandaki tapınağa git!' }
+            ];
+
+            for (let i = 0; i < 10; i++) {
+                const npcType = npcTypes[Math.floor(Math.random() * npcTypes.length)];
+                npcs.push({
+                    x: (Math.random() - 0.5) * 1800,
+                    y: (Math.random() - 0.5) * 1800,
+                    ...npcType
+                });
+            }
+
+            // Eşyalar
+            const itemTypes = [
+                { emoji: '💰', name: 'Para', value: 100 },
+                { emoji: '💊', name: 'İlaç', heal: 30 },
+                { emoji: '⚡', name: 'Enerji', stamina: 50 },
+                { emoji: '📜', name: 'İpucu', clue: true }
+            ];
+
+            for (let i = 0; i < 20; i++) {
+                const itemType = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+                items.push({
+                    x: (Math.random() - 0.5) * 1900,
+                    y: (Math.random() - 0.5) * 1900,
+                    ...itemType
+                });
+            }
+        }
+
+        generateWorld();
+
+        function startGame() {
+            document.getElementById('titleScreen').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+            document.getElementById('controls').style.display = 'block';
+            
+            canvas.requestPointerLock = canvas.requestPointerLock || canvas.mozRequestPointerLock;
+            canvas.requestPointerLock();
+            
+            updateHUD();
+            gameLoop();
+        }
+
+        document.addEventListener('pointerlockchange', () => {
+            isPointerLocked = document.pointerLockElement === canvas;
+            if (!isPointerLocked) {
+                document.getElementById('lockedNotice').style.display = 'block';
+            } else {
+                document.getElementById('lockedNotice').style.display = 'none';
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (!isPointerLocked) {
+                canvas.requestPointerLock();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key.toLowerCase() === 'e') {
+                interact();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isPointerLocked) {
+                player.angle += e.movementX * 0.002;
+                
+                // Kamera yukarı aşağı efekti için (görsel olarak)
+                mouseY = Math.max(-100, Math.min(100, mouseY + e.movementY * 0.5));
+            }
+            
+            // Custom cursor
+            const cursor = document.getElementById('mouseCursor');
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        function updatePlayer() {
+            // Koşma kontrolü
+            player.isRunning = keys['shift'];
+            
+            // Hız hesaplama
+            let moving = false;
+            let dx = 0, dy = 0;
+            
+            if (keys['w']) {
+                dx += Math.cos(player.angle);
+                dy += Math.sin(player.angle);
+                moving = true;
+            }
+            if (keys['s']) {
+                dx -= Math.cos(player.angle);
+                dy -= Math.sin(player.angle);
+                moving = true;
+            }
+            if (keys['a']) {
+                dx += Math.cos(player.angle - Math.PI / 2);
+                dy += Math.sin(player.angle - Math.PI / 2);
+                moving = true;
+            }
+            if (keys['d']) {
+                dx += Math.cos(player.angle + Math.PI / 2);
+                dy += Math.sin(player.angle + Math.PI / 2);
+                moving = true;
+            }
+
+            if (moving) {
+                const length = Math.sqrt(dx * dx + dy * dy);
+                if (length > 0) {
+                    dx /= length;
+                    dy /= length;
+                    
+                    // Koşma
+                    if (player.isRunning && player.stamina > 0) {
+                        player.x += dx * player.runSpeed;
+                        player.y += dy * player.runSpeed;
+                        player.stamina = Math.max(0, player.stamina - 0.5);
+                    } else {
+                        player.x += dx * player.maxSpeed;
+                        player.y += dy * player.maxSpeed;
+                        
+                        // Dayanıklılık yenileme
+                        if (!player.isRunning) {
+                            player.stamina = Math.min(player.maxStamina, player.stamina + 0.3);
+                        }
+                    }
+                }
+            } else {
+                // Duruyorsa dayanıklılık daha hızlı yenilenir
+                player.stamina = Math.min(player.maxStamina, player.stamina + 0.5);
+            }
+
+            // Bina çarpışması
+            for (const building of buildings) {
+                if (player.x > building.x - building.width / 2 - 20 &&
+                    player.x < building.x + building.width / 2 + 20 &&
+                    player.y > building.y - building.height / 2 - 20 &&
+                    player.y < building.y + building.height / 2 + 20) {
+                    
+                    // Geri it
+                    const angle = Math.atan2(player.y - building.y, player.x - building.x);
+                    player.x = building.x + Math.cos(angle) * (building.width / 2 + 25);
+                    player.y = building.y + Math.sin(angle) * (building.height / 2 + 25);
+                }
+            }
+        }
+
+        function interact() {
+            // NPC ile konuşma
+            for (const npc of npcs) {
+                const dist = Math.sqrt((player.x - npc.x) ** 2 + (player.y - npc.y) ** 2);
+                if (dist < 60) {
+                    showNotification(`${npc.name}: ${npc.dialog}`);
+                    return;
+                }
+            }
+
+            // Eşya toplama
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                const dist = Math.sqrt((player.x - item.x) ** 2 + (player.y - item.y) ** 2);
+                if (dist < 50) {
+                    if (item.value) {
+                        player.money += item.value;
+                        showNotification(`+$${item.value} kazandın!`);
+                    }
+                    if (item.heal) {
+                        player.hp = Math.min(player.maxHp, player.hp + item.heal);
+                        showNotification(`+${item.heal} Can kazandın!`);
+                    }
+                    if (item.stamina) {
+                        player.stamina = Math.min(player.maxStamina, player.stamina + item.stamina);
+                        showNotification(`+${item.stamina} Enerji kazandın!`);
+                    }
+                    if (item.clue) {
+                        player.clues++;
+                        showNotification(`İpucu buldun! (${player.clues}/5)`);
+                        
+                        if (player.clues >= 5) {
+                            showNotification('🎉 Tüm ipuçlarını topladın! Laneti çözdün! 🎉');
+                        }
+                    }
+                    
+                    items.splice(i, 1);
+                    updateHUD();
+                    return;
+                }
+            }
+        }
+
+        function draw() {
+            // Gökyüzü
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Zemin
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2 + mouseY * 0.3);
+            ctx.rotate(-player.angle);
+
+            const gridSize = 100;
+            const viewDist = 1500;
+            
+            // Zemin grid
+            ctx.strokeStyle = 'rgba(100, 100, 100, 0.3)';
+            ctx.lineWidth = 1;
+            
+            for (let i = -viewDist; i <= viewDist; i += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(i - player.x, -viewDist - player.y);
+                ctx.lineTo(i - player.x, viewDist - player.y);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-viewDist - player.x, i - player.y);
+                ctx.lineTo(viewDist - player.x, i - player.y);
+                ctx.stroke();
+            }
+
+            // Binalar
+            for (const building of buildings) {
+                const dx = building.x - player.x;
+                const dy = building.y - player.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 800) {
+                    ctx.fillStyle = building.color;
+                    ctx.fillRect(
+                        dx - building.width / 2,
+                        dy - building.height / 2,
+                        building.width,
+                        building.height
+                    );
+                    
+                    // Bina gölgesi
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                    ctx.fillRect(
+                        dx - building.width / 2 + 5,
+                        dy - building.height / 2 + 5,
+                        building.width,
+                        building.height
+                    );
+                }
+            }
+
+            // Eşyalar
+            ctx.font = '30px Arial';
+            for (const item of items) {
+                const dx = item.x - player.x;
+                const dy = item.y - player.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 500) {
+                    ctx.fillText(item.emoji, dx - 15, dy + 10);
+                }
+            }
+
+            // NPC'ler
+            ctx.font = '35px Arial';
+            for (const npc of npcs) {
+                const dx = npc.x - player.x;
+                const dy = npc.y - player.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 500) {
+                    ctx.fillText(npc.emoji, dx - 17, dy + 12);
+                    
+                    // Etkileşim mesafesi göstergesi
+                    if (dist < 60) {
+                        ctx.strokeStyle = '#51cf66';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, 40, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            ctx.restore();
+
+            // Oyuncu (merkez)
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.font = '40px Arial';
+            ctx.fillText('👨‍🌾', -20, 13);
+            
+            // Yön göstergesi
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -30);
+            ctx.stroke();
+            
+            ctx.restore();
+
+            // Minimap
+            drawMinimap();
+        }
+
+        function drawMinimap() {
+            minimapCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            minimapCtx.fillRect(0, 0, 180, 180);
+
+            const scale = 0.05;
+            const centerX = 90;
+            const centerY = 90;
+
+            // Binalar
+            minimapCtx.fillStyle = '#666';
+            for (const building of buildings) {
+                const dx = (building.x - player.x) * scale;
+                const dy = (building.y - player.y) * scale;
+                minimapCtx.fillRect(
+                    centerX + dx - 2,
+                    centerY + dy - 2,
+                    4, 4
+                );
+            }
+
+            // NPC'ler
+            minimapCtx.fillStyle = '#51cf66';
+            for (const npc of npcs) {
+                const dx = (npc.x - player.x) * scale;
+                const dy = (npc.y - player.y) * scale;
+                minimapCtx.beginPath();
+                minimapCtx.arc(centerX + dx, centerY + dy, 3, 0, Math.PI * 2);
+                minimapCtx.fill();
+            }
+
+            // Eşyalar
+            minimapCtx.fillStyle = '#ffd700';
+            for (const item of items) {
+                const dx = (item.x - player.x) * scale;
+                const dy = (item.y - player.y) * scale;
+                minimapCtx.beginPath();
+                minimapCtx.arc(centerX + dx, centerY + dy, 2, 0, Math.PI * 2);
+                minimapCtx.fill();
+            }
+
+            // Oyuncu
+            minimapCtx.save();
+            minimapCtx.translate(centerX, centerY);
+            minimapCtx.rotate(player.angle);
+            minimapCtx.fillStyle = '#ff6b6b';
+            minimapCtx.beginPath();
+            minimapCtx.moveTo(0, -8);
+            minimapCtx.lineTo(-5, 5);
+            minimapCtx.lineTo(5, 5);
+            minimapCtx.closePath();
+            minimapCtx.fill();
+            minimapCtx.restore();
+        }
+
+        function updateHUD() {
+            const hpPercent = (player.hp / player.maxHp) * 100;
+            document.getElementById('hpBar').style.width = hpPercent + '%';
+            document.getElementById('hpText').textContent = `${Math.floor(player.hp)}/${player.maxHp}`;
+
+            const staminaPercent = (player.stamina / player.maxStamina) * 100;
+            document.getElementById('staminaBar').style.width = staminaPercent + '%';
+            document.getElementById('staminaText').textContent = `${Math.floor(player.stamina)}/${player.maxStamina}`;
+
+            document.getElementById('level').textContent = player.level;
+            document.getElementById('money').textContent = player.money;
+            document.getElementById('clues').textContent = `${player.clues}/5`;
+        }
+
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            notif.textContent = text;
+            notif.style.display = 'block';
+            setTimeout(() => {
+                notif.style.display = 'none';
+            }, 3000);
+        }
+
+        function gameLoop() {
+            updatePlayer();
+            draw();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
